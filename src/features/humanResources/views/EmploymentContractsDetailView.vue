@@ -8,7 +8,13 @@
                 :breadcrumbs="[{ label: 'Contratos', to: '/recursos-humanos/contratos-laborales/listas' }, { label: 'Detalle' }]"
                 :show-back="true"
                 @back="goBack"
-            />
+            >
+                <template #actions>
+                    <button v-if="contract && can('employmentContracts.show')" class="btn btn-falcon-default btn-sm ms-2" type="button" @click="store.downloadPdf(contract.uuid)">
+                        <i class="fad fa-file-pdf text-danger me-1" aria-hidden="true"></i> Descargar PDF
+                    </button>
+                </template>
+            </BasePageHeader>
             
             <div class="card border-0 shadow-sm mt-3" v-if="contract">
                 <div class="card-body">
@@ -33,12 +39,16 @@
 import { ref, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useEmploymentContractsStore } from '../store/employmentContracts.store.js';
+import { usePermissionsStore } from '@store';
 import BasePageHeader from '@/components/BasePageHeader.vue';
 
 const route = useRoute();
 const router = useRouter();
 const store = useEmploymentContractsStore();
+const permissionsStore = usePermissionsStore();
 const contract = ref(null);
+
+const can = (action) => permissionsStore.can(action);
 
 const goBack = () => router.push({ name: 'employmentContracts.list' });
 

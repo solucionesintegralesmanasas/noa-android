@@ -102,6 +102,13 @@ export const useEmploymentContractsStore = defineStore('employmentContracts', {
             }, 'Error al obtener el perfil');
         },
 
+        downloadPdf(uuid) {
+            return this._run(
+                () => employmentContractsService.downloadPdf(uuid),
+                'Error al descargar el PDF'
+            );
+        },
+
         fetchProfileById(uuid) {
             return this._run(async () => {
                 const r = await employmentContractsService.get(uuid);

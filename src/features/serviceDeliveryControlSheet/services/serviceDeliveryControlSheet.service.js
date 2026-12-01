@@ -80,6 +80,14 @@ class ServiceDeliveryControlSheetService extends BaseService {
     listAll() { return this._request('GET', '/list'); }
 
     /**
+     * Relevo de conductor como turno adicional: suma al entrante al vehículo y
+     * abre su hoja de control del día; no cierra la del saliente.
+     * @param {Object} data - Payload con project_uuid, vehicle_uuid y third_party_uuid.
+     * @returns {Promise<Object>} { project_uuid, vehicle_uuid, third_party_uuid, saliente_uuid, sheet_uuid }.
+     */
+    relay(data) { return this._request('POST', '/relay', { data }); }
+
+    /**
      * Obtiene las opciones de los catálogos relacionados (Empresas, Vehículos, Conductores).
      * @returns {Promise<Object>} Objeto con los arreglos de opciones.
      */

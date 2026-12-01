@@ -115,6 +115,10 @@
                                 <template #body="{ data }">
                                     <div class="btn-group btn-group-sm" role="group">
                                         <button v-if="can('employmentContracts.show')" class="btn btn-falcon-default" type="button"
+                                            title="Descargar PDF" :aria-label="`Descargar PDF de ${data.thirdParty?.first_name}`" @click="store.downloadPdf(data.uuid)">
+                                            <i class="fad fa-file-pdf text-danger" style="font-size:14px;" aria-hidden="true" />
+                                        </button>
+                                        <button v-if="can('employmentContracts.show')" class="btn btn-falcon-default" type="button"
                                             title="Ver detalle" :aria-label="`Ver detalle de ${data.thirdParty?.first_name}`" @click="goToDetail(data.uuid)">
                                             <i class="fad fa-eye text-primary" style="font-size:14px;" />
                                         </button>

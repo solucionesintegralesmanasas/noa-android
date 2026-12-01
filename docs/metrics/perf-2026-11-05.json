@@ -1,0 +1,73 @@
+{
+  "fecha": "2026-11-05",
+  "dist": true,
+  "metricas": {
+    "totalJS": 2936.2,
+    "totalCSS": 292.1,
+    "vendorPrimevue": 806.3,
+    "vendorUI": null,
+    "vendorFeedback": 76.3,
+    "vendorHttp": 40.1,
+    "vendorVue": 102.4,
+    "indexJS": 145.6,
+    "numChunksJS": 163,
+    "numChunksCSS": 90
+  },
+  "html": {
+    "scriptsSinDefer": [],
+    "hojasGoogleFonts": 1,
+    "cssMuertoJqueryToast": 0
+  },
+  "topChunks": [
+    {
+      "archivo": "vendor-primevue-DMgqhVpa.js",
+      "kb": 806.3,
+      "tipo": "js"
+    },
+    {
+      "archivo": "html2canvas-B9Ed0YNC.js",
+      "kb": 194.9,
+      "tipo": "js"
+    },
+    {
+      "archivo": "index-BIXHNriF.js",
+      "kb": 145.6,
+      "tipo": "js"
+    },
+    {
+      "archivo": "vendor-vue-hePDsU2y.js",
+      "kb": 102.4,
+      "tipo": "js"
+    },
+    {
+      "archivo": "ServiceTemplateView-CqZI-Qvl.js",
+      "kb": 98,
+      "tipo": "js"
+    },
+    {
+      "archivo": "vendor-feedback-p_XCIix1.js",
+      "kb": 76.3,
+      "tipo": "js"
+    },
+    {
+      "archivo": "DashboardView-CczqTfcl.js",
+      "kb": 58.9,
+      "tipo": "js"
+    },
+    {
+      "archivo": "SystemConfigurationView-vKGfYOD0.js",
+      "kb": 54.3,
+      "tipo": "js"
+    },
+    {
+      "archivo": "FuecFormView-Cjta0gf1.js",
+      "kb": 50.7,
+      "tipo": "js"
+    },
+    {
+      "archivo": "vendor-http-Cum7x4mu.js",
+      "kb": 40.1,
+      "tipo": "js"
+    }
+  ]
+}

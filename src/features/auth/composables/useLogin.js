@@ -66,7 +66,11 @@ export function useLogin() {
     configStore.startNavigation();
 
     try {
-      await authStore.login({ email: String(formData.email || '').trim(), password: formData.password });
+      const result = await authStore.login({ email: String(formData.email || '').trim(), password: formData.password });
+      if (result?.twoFactorRequired) {
+        router.push('/two-factor');
+        return;
+      }
       router.push('/dashboard');
     } catch (error) {
       configStore.endNavigation();

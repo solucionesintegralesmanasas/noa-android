@@ -254,7 +254,14 @@
                                             </thead>
                                             <tbody>
                                                 <tr v-for="dia in diasHijos(data)" :key="dia.uuid">
-                                                    <td>{{ formatRango(dia.service_date) || '-' }}</td>
+                                                    <td>{{ formatRango(dia.service_date) || '-' }}
+                                                        <span v-if="etiquetaTurno(dia)"
+                                                            class="badge badge-subtle-info rounded-pill ms-1"
+                                                            style="font-size: 0.65rem;"
+                                                            :title="`Relevo del turno ${Number(dia.turno) - 1}`">
+                                                            {{ etiquetaTurno(dia) }}
+                                                        </span>
+                                                    </td>
                                                     <td>
                                                         <span class="badge rounded-pill"
                                                             :class="(dia.is_active == 1 || dia.is_active === true) ? 'badge-subtle-success' : 'badge-subtle-secondary'">
@@ -399,7 +406,7 @@ import { useTableActions } from '@/hooks/useTableActions.js';
 import BasePageHeader from '@/components/BasePageHeader.vue';
 import NoaTableSpinner from '@/components/NoaTableSpinner.vue';
 import ServiceReportsDialog from '../components/ServiceReportsDialog.vue';
-import { formatRango as formatRangoHook, diasHijos as diasHijosHook, recorridosCount as recorridosCountHook, recorridosTexto as recorridosTextoHook, esCerrado, paginaDestino } from '../hooks/useServiceList.js';
+import { formatRango as formatRangoHook, diasHijos as diasHijosHook, recorridosCount as recorridosCountHook, recorridosTexto as recorridosTextoHook, esCerrado, etiquetaTurno, paginaDestino } from '../hooks/useServiceList.js';
 import DataTable from 'primevue/datatable';
 import Column from 'primevue/column';
 import MobileCard from '@/components/mobile/MobileCard.vue';

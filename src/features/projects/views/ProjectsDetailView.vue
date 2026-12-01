@@ -198,7 +198,15 @@
                                     </div>
 
                                     <!-- Acciones -->
-                                    <div v-if="can('projects.update')" class="col-auto ms-auto flex-shrink-0">
+                                    <div v-if="can('projects.update')" class="col-auto ms-auto flex-shrink-0 d-flex gap-2">
+                                        <button v-if="assignment.is_active && assignment.relevo && can('service_delivery_control_sheets.update')"
+                                            type="button" class="btn btn-sm btn-falcon-default py-0 px-2"
+                                            aria-haspopup="dialog"
+                                            title="Aplicar relevo de conductor"
+                                            @click="toggleRelevo(assignment)">
+                                            <i class="fad fa-right-left text-primary" aria-hidden="true" />
+                                            Relevo
+                                        </button>
                                         <button type="button" class="btn btn-sm btn-falcon-default py-0 px-2"
                                             :disabled="togglingUuid === assignment.uuid"
                                             :title="assignment.is_active ? 'Retirar asignación' : 'Reactivar asignación'"
@@ -211,6 +219,15 @@
                                         </button>
                                     </div>
                                 </div>
+
+                                <!-- Relevo de conductor: modal con el conductor entrante -->
+                                <RelevoForm :visible="relevoAbiertoUuid === assignment.uuid"
+                                    :relevo="assignment.relevo" :project-uuid="project.uuid"
+                                    :vehicle-uuid="assignment.vehicle_uuid"
+                                    :vehicle-label="assignment.vehicle?.vehicle_license_plate || ''"
+                                    :candidatos="candidatosDeRelevo(assignment)"
+                                    :saving="savingRelevo" :server-error="relevoError"
+                                    @submit="submitRelevo" @update:visible="cerrarRelevo" />
                             </div>
                         </div>
                         <p v-else class="text-muted small mb-0 mt-2">
@@ -331,6 +348,8 @@ import { useProjectsStore } from '../store/projects.store.js';
 import { useServiceDeliveryControlSheetStore } from '../../serviceDeliveryControlSheet/store/serviceDeliveryControlSheet.store.js';
 import serviceDeliveryControlSheetService from '../../serviceDeliveryControlSheet/services/serviceDeliveryControlSheet.service.js';
 import { formatRango, diasHijos, recorridosCount, esCerrado } from '../../serviceDeliveryControlSheet/hooks/useServiceList.js';
+import { candidatosDeRelevo as candidatosDeRelevoUtil } from '../../serviceDeliveryControlSheet/utils/relevo.js';
+import RelevoForm from '../../serviceDeliveryControlSheet/components/RelevoForm.vue';
 import { usePermissionsStore } from '@store';
 import { toast } from '@/utils/toast.js';
 import BasePageHeader from '@/components/BasePageHeader.vue';
@@ -389,6 +408,58 @@ const toggleAssignment = async (assignment) => {
         await toast('Error', 'No se pudo actualizar la asignación', 'error');
     } finally {
         togglingUuid.value = null;
+    }
+};
+
+// --- Relevo de conductor (modal con el conductor entrante) ---
+const relevoAbiertoUuid = ref(null);
+const savingRelevo = ref(false);
+const relevoError = ref('');
+
+/** Conductores de la empresa aptos para recibir el vehículo. */
+const candidatosDeRelevo = (assignment) => candidatosDeRelevoUtil(
+    store.catalogs.drivers || [],
+    assignment.third_party_uuid,
+    (conductor) => driverName(conductor),
+);
+
+const toggleRelevo = async (assignment) => {
+    if (relevoAbiertoUuid.value === assignment.uuid) {
+        cerrarRelevo();
+        return;
+    }
+    relevoAbiertoUuid.value = assignment.uuid;
+    relevoError.value = '';
+    if (!store.catalogs.drivers?.length) {
+        try {
+            await store.loadCatalogs();
+        } catch {
+            // El modal informa que no hay conductores disponibles.
+        }
+    }
+};
+
+const cerrarRelevo = () => {
+    relevoAbiertoUuid.value = null;
+    relevoError.value = '';
+};
+
+const submitRelevo = async (payload) => {
+    if (savingRelevo.value) return;
+    savingRelevo.value = true;
+    relevoError.value = '';
+    try {
+        await serviceDeliveryControlSheetService.relay(payload);
+        await toast('Relevo de conductor', 'El entrante tomó el turno y tiene su hoja de control del día; el anterior sigue vigente.', 'success');
+        project.value = await store.fetchProfileById(route.params.id);
+        cerrarRelevo();
+    } catch (err) {
+        const detalles = err?.response?.data?.error?.details;
+        relevoError.value = Array.isArray(detalles) && detalles[0]?.messages?.[0]
+            ? detalles[0].messages[0]
+            : (err?.response?.data?.message || 'No se pudo aplicar el relevo de conductor.');
+    } finally {
+        savingRelevo.value = false;
     }
 };
 

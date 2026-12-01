@@ -363,6 +363,10 @@ const validateForm = () => {
 
     formData.assignments.forEach((row, index) => {
         const label = `Fila ${index + 1}`;
+
+        // Las filas retiradas son histórico: no se validan, no se envían ni cuentan como duplicadas.
+        if (row.is_active === false) return;
+
         if (!row.third_party_uuid || !row.vehicle_uuid) {
             errors.assignments = errors.assignments || [];
             errors.assignments.push(`${label}: selecciona conductor y vehículo.`);
@@ -372,21 +376,22 @@ const validateForm = () => {
         if (driversSeen[row.third_party_uuid]) {
             errors.assignments = errors.assignments || [];
             errors.assignments.push(`${label}: el conductor ya fue asignado a este proyecto.`);
-        } else {
-            driversSeen[row.third_party_uuid] = true;
-            validAssignments.push({
-                third_party_uuid: row.third_party_uuid,
-                vehicle_uuid: row.vehicle_uuid,
-                is_active: row.is_active !== false,
-            });
+            return;
         }
+        driversSeen[row.third_party_uuid] = true;
 
         if (vehiclesSeen[row.vehicle_uuid]) {
             errors.assignments = errors.assignments || [];
             errors.assignments.push(`${label}: el vehículo ya fue asignado a este proyecto.`);
-        } else {
-            vehiclesSeen[row.vehicle_uuid] = true;
+            return;
         }
+        vehiclesSeen[row.vehicle_uuid] = true;
+
+        validAssignments.push({
+            third_party_uuid: row.third_party_uuid,
+            vehicle_uuid: row.vehicle_uuid,
+            is_active: true,
+        });
     });
 
     return { errors, validAssignments };

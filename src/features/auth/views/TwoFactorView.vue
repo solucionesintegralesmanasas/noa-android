@@ -28,17 +28,19 @@
       <div class="form-panel">
         <div class="form-head">
           <h1 class="form-title-text">Seguridad 2FA</h1>
-          <p class="form-sub">Ingresa el código de 6 dígitos de tu aplicación autenticadora.</p>
+          <p class="form-sub">Ingresa el código de 6 dígitos de tu aplicación autenticadora o un código de recuperación.</p>
         </div>
         <hr class="divider-line">
         <div class="fgroup">
           <label class="flabel" for="twofa-code">Código de Verificación</label>
           <div class="iw">
             <span class="iico" aria-hidden="true">🛡️</span>
-            <input id="twofa-code" class="finput code-input" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="000000" maxlength="6" v-model="formData.code" :aria-invalid="!!errors.code" :aria-describedby="errors.code ? 'twofa-code-error' : undefined">
+            <input id="twofa-code" class="finput code-input" type="text" autocomplete="one-time-code" placeholder="000000 o código de recuperación" v-model="formData.code" :aria-invalid="!!errors.code" :aria-describedby="errors.code ? 'twofa-code-error' : undefined">
           </div>
           <span v-if="errors.code" id="twofa-code-error" class="ferror" role="alert">{{ errors.code }}</span>
         </div>
+
+        <span v-if="verifyError" class="ferror" role="alert" style="margin-bottom: 0.75rem; display: block;">{{ verifyError }}</span>
 
         <button class="btn-main" @click="handleVerify" :disabled="isSubmitting">
           {{ isSubmitting ? 'Verificando...' : 'Verificar Código →' }}
@@ -61,36 +63,51 @@
 <script setup>
 import { ref, onMounted, onUnmounted } from 'vue';
 import { useRouter } from 'vue-router';
+import { useAuthStore } from '../store/auth.store.js';
 import { useFormManager } from '@/hooks/useFormManager.js';
+import { CODIGO_2FA_RE } from '../utils/codigo2fa.js';
+import { tokenManager } from '@services/security/token-manager.js';
+import { logger } from '@utils/logger.js';
 
 const router = useRouter();
+const authStore = useAuthStore();
 const isSmallMobile = ref(window.innerWidth <= 375);
+const verifyError = ref('');
 
 const { formData, errors, isSubmitting, validateAndFocus } = useFormManager(
   { code: '' },
   {
-    code: { required: true, minLength: 6, maxLength: 6, label: 'El código de verificación' }
+    code: {
+      required: true,
+      minLength: 6,
+      maxLength: 24,
+      // TOTP de 6 dígitos o código de recuperación alfanumérico con guiones.
+      pattern: CODIGO_2FA_RE,
+      message: 'Ingresa el código de 6 dígitos o un código de recuperación válido',
+      label: 'El código de verificación'
+    }
   }
 );
 
 const handleVerify = async () => {
   if (!(await validateAndFocus())) return;
 
+  verifyError.value = '';
   isSubmitting.value = true;
   try {
-    // Si tienes un método específico para el 2FA en tu store
-    // await authStore.verify2FA(formData.code);
-
-    // Mientras tanto redirige al dashboard
+    await authStore.verifyTwoFactor(formData.code);
     router.push('/dashboard');
   } catch (error) {
-    console.error('Fallo en la verificación:', error);
+    verifyError.value = error?.response?.data?.message ?? 'Código incorrecto o expirado.';
+    logger.error('Fallo en la verificación 2FA', { error: error?.message });
   } finally {
     isSubmitting.value = false;
   }
 };
 
-const goBack = () => {
+const goBack = async () => {
+  // El token de desafío ya no sirve al abandonar la verificación.
+  try { await tokenManager.clearTokens(); } catch { /* no bloquear la salida */ }
   router.push('/login');
 };
 

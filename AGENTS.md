@@ -111,7 +111,7 @@ El repo sigue patrones intencionales. Un código nuevo debe encajar en ellos, no
 - **Casos negativos obligatorios:** fallo de red, respuesta vacía, error sin mensaje, aviso que también falla, permiso denegado, estado sin datos.
 - **Forma de la respuesta:** al probar listados, armar la respuesta con la misma forma que devuelve `BaseService` (`{ success, message, data }`; un listado paginado está en `r.data.data`). Una prueba con otra forma pasa en verde con la pantalla vacía.
 - **Componentes Vue:** hoy no hay entorno DOM. Antes de la primera prueba de componente, añadir `jsdom` y `@vue/test-utils` en un PR propio y declarar `// @vitest-environment jsdom` en la primera línea de cada archivo.
-- **Estado actual:** 198 pruebas en 15 archivos (`npm run test:unit`, 2026-10-25).
+- **Estado actual:** 232 pruebas en 19 archivos (`npm run test:unit`, 2026-12-01).
 
 ## Medición de Rendimiento y Accesibilidad
 
@@ -139,6 +139,24 @@ Corrección de tres fallas de la pantalla de Control de Servicio (Solicitudes/Pl
 - **Identidad del conductor y multi-vehículo (2026-10-25):** la identidad sale de `uuidsDelConductor(usuario)` en `hooks/useServiceList.js` (función pura: `uuid_driver` + `third_party_uuid` + `third_party_uuid` de la empresa activa, en ese orden, sin repetir). La usan la vista y `_uuidsConductor()` del store para que no diverjan. `esDeEstosConductores()` acepta la hoja cuando el conductor está en el control interno del padre **o** de un día hijo: es la regla que ya aplica el backend en `/list` (`ServiceDeliveryControlSheetService.php:188-191`); la hoja se muestra completa, aunque otros días sean de otro conductor. Si la sesión persistida no trae `uuid_driver`, `onMounted` espera `useAuthStore().fetchProfile()` antes de filtrar (sin red se sigue con lo cacheado); sin ningún UUID el filtro sigue siendo estricto y no muestra filas. En el `watch` de `formData.servicioId` se detiene el cronómetro, se reinicia `timerStr` y se limpia `start_fuel_level`: al cambiar de vehículo no se arrastra el estado del anterior. (`start_fuel_level` es solo local/visual: el backend lo ignora.)
 - **Medición de identidad y multi-vehículo (2026-10-25, contra la medición de la agrupación):** `totalJS` 2933.2 → 2933.5 kB (+0.3 kB, +0.01 %), `totalCSS` 292.1 kB (=), `indexJS` 145.3 kB (=), chunks 163 (=). a11y sin deltas (`<i>` sin `aria-hidden` 948 =, `label` sin `for` 91 =). `npm run test:unit` 206/206 en 15 archivos.
 - **Pendiente:** probar en teléfono el guardado real en `Descargas/NOA` (especialmente en Android 9 o anterior, que depende del permiso de almacenamiento concedido) y el filtrado con un usuario conductor real.
+
+### Relevo de conductor (2026-11-17, UI 2026-11-18)
+
+- El detalle del proyecto (`ProjectsDetailView.vue`) permite **cambiar el conductor del vehículo**: botón **Relevo**, **modal** (`components/RelevoForm.vue`) con un único botón **Aplicar relevo**. Solo se elige el conductor; no se piden hora ni kilometraje.
+- **El relevo nunca cierra la planilla**: una planilla se cierra por fecha o cuando el conductor la cierra. El relevo suma al entrante al vehículo **sin retirar al saliente**: es como si el vehículo tuviera turnos y ambos conductores quedan vigentes en `project_driver_vehicles`. El botón **Retirar/Reactivar** de la fila se conserva aparte.
+- Los conductores salen del **catálogo de terceros** de la empresa (`store.catalogs.drivers`); si el elegido aún no está asignado al proyecto, el backend le crea la asignación al vehículo.
+- `features/serviceDeliveryControlSheet/utils/relevo.js` (`candidatosDeRelevo`, `validarRelevo`, `armarPayloadRelevo`) y `relay()` en el servicio (`POST .../service-delivery-control-sheets/relay`).
+- `planillaVigente.js` toma la planilla **abierta** del día. La pastilla `Turno N` (`etiquetaTurno` en `hooks/useServiceList.js`) solo aparece en datos creados con el diseño anterior de turnos.
+- Pruebas: `relevo.test.js` (6) y el caso de `planillaVigente.test.js`; `npm run test:unit` 229/229.
+
+### Verificación 2FA real, PDF de contrato y mantenimiento (2026-12-01)
+
+- **2FA en el login:** `authService.login` detecta `status === "two_factor_required"`, guarda el token de desafío (`2fa:challenge`, 10 min) en `tokenManager` y devuelve `{ twoFactorRequired: true }`; el store no marca la sesión. `verifyTwoFactor(code)` canjea `/2fa/verify` (respuesta `data.token`) y solo entonces sincroniza stores, token y tenant. La ruta `/two-factor` pasa a `public` porque el guard exigía sesión y la sesión todavía no existe; el meta `requires2FA` deja de aplicarse.
+- **Códigos de recuperación:** el campo acepta TOTP de 6 dígitos o código alfanumérico de 8–24 con guiones (`features/auth/utils/codigo2fa.js`: `CODIGO_2FA_RE` y `esCodigo2faValido`, con pruebas). Antes `maxlength="6"` impedía usarlos aunque el backend los acepta. `goBack` limpia el token de desafío antes de volver al login.
+- **PDF del contrato laboral:** `downloadPdf(uuid)` en el servicio (`GET /employment-contracts/{uuid}/pdf` por `_downloadPdf`) y botón en listado y detalle, condicionado a `employmentContracts.show`.
+- **Mantenimiento preventivo:** la vista avisa cuando `last_preventive_mileage` es 0 (los hitos se calculan desde cero), muestra `milestone_fulfilled`/`milestone_fulfilled_date` y aclara que cada plan es un intervalo recurrente.
+- **Medición (2026-12-01):** `totalJS` 2936.2 → 2945.4 kB (+9.2 kB, +0.31 %), `totalCSS` 292.1 kB (=), `indexJS` 145.6 kB (=), 163 chunks JS. a11y sin deltas (`<i>` sin `aria-hidden` 948 =, `label` sin `for` 91 =). `npm run test:unit` 232/232 en 19 archivos.
+- **Pendiente:** probar en teléfono el flujo 2FA con una cuenta real (TOTP y código de recuperación) y el relevo con datos de producción.
 
 ### Rastreo: latido, 401 y servicio que no se queda mudo (2026-10-26)
 

@@ -36,6 +36,9 @@ export function esCerrado(data) {
     return !(data?.is_active == 1 || data?.is_active === true);
 }
 
+/** Etiqueta de turno visible cuando hay más de un tramo en el mismo día. */
+export { etiquetaTurno } from '../utils/relevo.js';
+
 /**
  * Página destino de un evento de paginación.
  *

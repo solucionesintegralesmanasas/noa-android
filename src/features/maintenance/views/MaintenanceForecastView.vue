@@ -83,11 +83,22 @@
                         </div>
                         
                         <div v-else class="forecast-list">
+                            <div v-if="!forecastData.last_preventive_mileage" class="alert alert-warning small mb-3">
+                                <i class="fad fa-exclamation-triangle me-1" aria-hidden="true"></i>
+                                No hay mantenimientos preventivos finalizados registrados para este vehículo: los hitos se calculan desde 0 y las tarjetas pueden aparecer vencidas aunque el servicio ya se haya realizado. Regístralo en Mantenimiento para que la proyección lo tome en cuenta.
+                            </div>
+                            <div class="alert alert-light border small mb-3">
+                                <i class="fad fa-sync-alt me-1 text-primary" aria-hidden="true"></i>
+                                Cada plan es un intervalo recurrente: al registrar un preventivo, el hito que alcanza queda cumplido y la tarjeta pasa a mostrar el siguiente. Un plan nunca se da por terminado.
+                            </div>
                             <div v-for="item in forecastData.forecasts" :key="item.plan_id" class="card mb-3 border-0 bg-light shadow-sm">
                                 <div class="card-body">
                                     <div class="d-flex justify-content-between align-items-start mb-2">
                                         <div>
                                             <h5 class="mb-1 fw-bold text-dark">{{ item.plan_name }}</h5>
+                                            <span class="badge bg-white text-secondary border mb-1">
+                                                <i class="fad fa-repeat me-1" aria-hidden="true"></i>Se repite cada {{ formatKm(item.interval_km) }}
+                                            </span>
                                             <p class="text-muted small mb-0">{{ item.description }}</p>
                                         </div>
                                         <span class="badge" :class="getStatusBadgeClass(item.status)">
@@ -97,10 +108,15 @@
                                     
                                     <div class="row align-items-center mt-3">
                                         <div class="col-12 col-md-4 text-center text-md-start mb-2 mb-md-0">
-                                            <span class="d-block text-muted small">Último Mantenimiento</span>
-                                            <strong class="text-dark">{{ formatKm(item.last_maintenance_mileage) }}</strong>
+                                            <span class="d-block text-muted small">Último servicio</span>
+                                            <strong class="text-dark">{{ item.last_maintenance_mileage ? formatKm(item.last_maintenance_mileage) : 'Sin registro' }}</strong>
                                             <span class="d-block text-muted" style="font-size: 11px;">
                                                 {{ item.last_maintenance_date ? item.last_maintenance_date : 'Sin registro previo' }}
+                                            </span>
+                                            <span v-if="item.milestone_fulfilled" class="d-block text-success fw-semibold" style="font-size: 12px;">
+                                                <i class="fad fa-check-circle me-1" aria-hidden="true"></i>
+                                                Hito {{ formatKm(item.milestone_fulfilled) }} cumplido<template
+                                                    v-if="item.milestone_fulfilled_date"> el {{ item.milestone_fulfilled_date }}</template>
                                             </span>
                                         </div>
                                         
@@ -117,7 +133,7 @@
                                         </div>
                                         
                                         <div class="col-12 col-md-4 text-center text-md-end mt-2 mt-md-0">
-                                            <span class="d-block text-muted small">Próximo Hito (Meta)</span>
+                                            <span class="d-block text-muted small">Próximo hito</span>
                                             <strong class="text-primary fs-5">{{ formatKm(item.next_due_mileage) }}</strong>
                                         </div>
                                     </div>
@@ -138,7 +154,7 @@
                                             :class="item.status === 'VENCIDO' ? 'btn-outline-danger' : (item.status === 'PROXIMO' ? 'btn-outline-warning' : 'btn-outline-success')"
                                         >
                                             <i class="fad fa-tools me-1"></i>
-                                            {{ item.status === 'VENCIDO' ? 'Registrar ahora' : (item.status === 'PROXIMO' ? 'Registrar preventivo' : 'Registrar anticipado') }}
+                                            {{ item.status === 'VENCIDO' ? 'Registrar ahora' : (item.status === 'PROXIMO' ? 'Registrar preventivo' : 'Registrar servicio') }}
                                         </router-link>
                                     </div>
                                 </div>
